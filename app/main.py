@@ -9,8 +9,10 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import NaiveDatetime
 from sqlalchemy import func
 from sqlmodel import Field, Session, SQLModel, create_engine, select
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.utils import retrieve
 
@@ -20,6 +22,7 @@ from .colors import color_ramp
 class Keno(SQLModel, table=True):
     DrawNumber: int = Field(default=None, primary_key=True)
     DrawDateTime: Optional[datetime]
+    DrawDateTime: NaiveDatetime
     BullsEye: int
     Multiplier: str
     WinningNumbers: str
@@ -60,9 +63,17 @@ async def lifespan(app: FastAPI):
         pass
 
 
+class HTTPSMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        if request.headers.get("x-forwarded-proto", "").lower() == "https":
+            request.scope["scheme"] = "https"
+        return await call_next(request)
+
+
 app = FastAPI(lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.add_middleware(HTTPSMiddleware)
 
 templates = Jinja2Templates(directory="app/templates")
 
