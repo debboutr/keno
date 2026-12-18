@@ -8,3 +8,4 @@ db.duckdb
 daily_data/
 foo.py
 game.py
+.env
